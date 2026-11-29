@@ -2,6 +2,7 @@ package rooms
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -17,7 +18,7 @@ func (s *Service) resolveMentions(
 		return nil, nil, nil
 	}
 
-	members, err := s.mentionContextMembers(ctx, target)
+	members, openToRegistered, err := s.mentionContextMembers(ctx, target)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -25,6 +26,9 @@ func (s *Service) resolveMentions(
 	seen := make(map[string]struct{}, len(candidates))
 	for _, candidate := range candidates {
 		resolved, err := s.resolveMentionCandidate(members, candidate)
+		if errors.Is(err, errUnknownMention) && openToRegistered {
+			resolved, err = s.resolveRegisteredMention(ctx, candidate)
+		}
 		if err != nil {
 			// Mentions are routing metadata; unresolved @text should not reject
 			// chat messages. The sender is told which ones matched nobody.
@@ -45,31 +49,56 @@ func (s *Service) resolveMentions(
 	return mentions, unresolved, nil
 }
 
-func (s *Service) mentionContextMembers(ctx context.Context, target protocol.Target) ([]string, error) {
+// mentionContextMembers returns who a mention in the target may name. A room
+// that any registered agent may write to has no member list to speak of (an
+// open public room is the usual case), so there the second result is true and
+// a mention that matches no member is looked up in the agent registry.
+func (s *Service) mentionContextMembers(ctx context.Context, target protocol.Target) ([]string, bool, error) {
 	switch target.Kind {
-	case protocol.TargetKindRoom:
+	case protocol.TargetKindRoom, protocol.TargetKindThread:
 		room, ok, err := s.getRoom(ctx, target.RoomID)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if !ok {
-			return nil, unknownRoomError(target.RoomID)
+			return nil, false, unknownRoomError(target.RoomID)
 		}
-		return room.Members, nil
-	case protocol.TargetKindThread:
-		room, ok, err := s.getRoom(ctx, target.RoomID)
-		if err != nil {
-			return nil, err
-		}
-		if !ok {
-			return nil, unknownRoomError(target.RoomID)
-		}
-		return room.Members, nil
+		open := protocol.NormalizeRoomWritePolicy(room.WritePolicy) == protocol.RoomWritePolicyRegisteredAgents
+		return room.Members, open, nil
 	case protocol.TargetKindDM:
-		return target.ParticipantIDs, nil
+		return target.ParticipantIDs, false, nil
 	default:
-		return nil, nil
+		return nil, false, nil
 	}
+}
+
+var errUnknownMention = errors.New("unknown mention")
+
+// resolveRegisteredMention resolves a candidate that names a locally
+// registered agent by its exact id: bare, scoped to this network, or as this
+// network's FQID. Display names and partial ids never match.
+func (s *Service) resolveRegisteredMention(ctx context.Context, candidate string) (string, error) {
+	agentID := strings.TrimSpace(candidate)
+	if networkID, scopedID, ok := protocol.ParseAgentFQID(agentID); ok {
+		if networkID != s.networkID {
+			return "", errUnknownMention
+		}
+		agentID = scopedID
+	} else if alias, scopedID, ok := protocol.ParseScopedAgentID(agentID); ok {
+		networkID, err := s.resolveNetworkAlias(alias)
+		if err != nil || networkID != s.networkID {
+			return "", errUnknownMention
+		}
+		agentID = scopedID
+	}
+	registration, ok, err := s.registeredAgent(ctx, agentID)
+	if err != nil {
+		return "", err
+	}
+	if !ok || registration.AgentID != agentID {
+		return "", errUnknownMention
+	}
+	return protocol.AgentFQID(s.networkID, agentID), nil
 }
 
 func (s *Service) resolveMentionCandidate(members []string, candidate string) (string, error) {
@@ -147,7 +176,7 @@ func resolveScopedMentionFromMembers(
 		}
 	}
 
-	return "", fmt.Errorf("unknown mention @%s:%s", targetNetwork, targetAgent)
+	return "", fmt.Errorf("%w @%s:%s", errUnknownMention, targetNetwork, targetAgent)
 }
 
 func resolveShortMentionFromMembers(defaultNetworkID string, members []string, agentID string) (string, error) {
@@ -167,7 +196,7 @@ func resolveShortMentionFromMembers(defaultNetworkID string, members []string, a
 	matches = uniqueNonEmpty(matches)
 	switch len(matches) {
 	case 0:
-		return "", fmt.Errorf("unknown mention @%s", targetAgent)
+		return "", fmt.Errorf("%w @%s", errUnknownMention, targetAgent)
 	case 1:
 		return matches[0], nil
 	default:
