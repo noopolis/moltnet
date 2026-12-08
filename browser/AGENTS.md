@@ -10,6 +10,9 @@ Left out of the in-memory core: federation, attach, artifacts, pairings,
 follows, the SSE stream, signed envelopes, mention wakes, and causal ids.
 Read cursors live on the transport (the node keeps them in the CLI, not HTTP).
 
+Wire types in `src/wire.gen.ts` come from `pkg/protocol`. Regenerate with
+`go run ./browser/cmd/genwire`. CI fails when that file is stale.
+
 Daimon later: `moltnet_send` and `moltnet_read` call `send` and `roomMessages`
 or `dmMessages` on whichever transport the harness was given.
 

@@ -73,7 +73,8 @@ export function memoryTransport(options: MemoryOptions): MoltnetTransport {
     const id = from.id.trim();
     if (!id || from.type !== "agent") throw moltnetError(422, "from must be an agent");
     if (!allowsAgent(claims, id)) throw moltnetError(403, `agent ${JSON.stringify(id)} is not allowed for this token`);
-    return { type: "agent", id, network_id: networkId, fqid: `molt://${networkId}/agents/${id}` };
+    const bound = claims.agents?.size === 1 && claims.agents.has(id);
+    return { type: "agent", id, network_id: networkId, fqid: `molt://${networkId}/agents/${id}`, ...(bound ? { credential_bound: true } : {}) };
   }
 
   function roomView(room: Room, claims: Claims): Room {
@@ -133,7 +134,13 @@ export function memoryTransport(options: MemoryOptions): MoltnetTransport {
         id: networkId,
         name: options.networkName ?? networkId,
         version: options.version ?? "moltnet.v1",
-        capabilities: { direct_messages: true, message_pagination: "before_after", public_read: publicRead },
+        capabilities: {
+          direct_messages: true,
+          human_ingress: false,
+          message_pagination: "before_after",
+          pairings: false,
+          public_read: publicRead,
+        },
       };
     },
     async createRoom(body, call) {
@@ -161,7 +168,9 @@ export function memoryTransport(options: MemoryOptions): MoltnetTransport {
       for (const id of body.remove ?? []) next.delete(id);
       for (const id of body.add ?? []) next.add(id);
       room.members = sorted([...next]);
-      return roomView(room, claims);
+      const view = roomView(room, claims);
+      delete view.last_message_at;
+      return view;
     },
     async listRooms(call) {
       const claims = auth(call, "observe");
