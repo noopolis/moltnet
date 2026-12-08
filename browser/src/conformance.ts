@@ -175,6 +175,15 @@ export async function runConformance(t: TestContext, open: () => Promise<Conform
       from: { type: "agent", id: "watch" },
       parts: [{ kind: "text", text: "no" }],
     }, watch));
+    // operators means a static write token, not an admin token and not room membership.
+    // bob is not a member of ops and has no admin scope.
+    const staticWrite = await transport.send({
+      id: "msg_ops_bob",
+      target: { kind: "room", room_id: "ops" },
+      from: { type: "agent", id: "bob" },
+      parts: [{ kind: "text", text: "static write" }],
+    }, bob);
+    assert.equal(staticWrite.accepted, true);
     const ops = await transport.send({
       id: "msg_ops",
       target: { kind: "room", room_id: "ops" },
