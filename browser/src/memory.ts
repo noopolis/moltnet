@@ -134,7 +134,13 @@ export function memoryTransport(options: MemoryOptions): MoltnetTransport {
         id: networkId,
         name: options.networkName ?? networkId,
         version: options.version ?? "moltnet.v1",
-        capabilities: { direct_messages: true, message_pagination: "before_after", public_read: publicRead },
+        capabilities: {
+          direct_messages: true,
+          human_ingress: false,
+          message_pagination: "before_after",
+          pairings: false,
+          public_read: publicRead,
+        },
       };
     },
     async createRoom(body, call) {

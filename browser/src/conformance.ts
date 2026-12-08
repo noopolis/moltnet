@@ -64,8 +64,8 @@ export async function runConformance(t: TestContext, open: () => Promise<Conform
     for (const key of ["id", "network_id", "origin", "target", "from", "parts", "created_at"]) {
       assert.ok(Object.hasOwn(message, key), key);
     }
-    assert.equal(message.origin.network_id, "sim");
-    assert.equal(message.origin.message_id, "msg_shape");
+    assert.equal(message.origin?.network_id, "sim");
+    assert.equal(message.origin?.message_id, "msg_shape");
     assert.equal(message.target.kind, "room");
     assert.equal(message.target.room_id, "floor");
     assert.equal(message.from.type, "agent");
