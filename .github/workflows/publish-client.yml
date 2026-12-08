@@ -1,22 +1,25 @@
-name: publish browser
+name: publish client
 
-# Publishes @noopolis/moltnet-browser to npm. Its own tag prefix keeps it apart
-# from release.yml, which owns the `v*` binary releases.
+# Publishes the TypeScript Moltnet client in browser/ to npm as
+# @noopolis/moltnet, through npm trusted publishing: no token, npm checks this
+# workflow's identity. Its own tag prefix keeps it apart from release.yml,
+# which owns the `v*` binary releases.
 on:
   push:
     tags:
-      - "browser-v*"
+      - "client-v*"
 
 permissions:
   contents: read
+  id-token: write # trusted publishing and provenance
 
 concurrency:
-  group: publish-browser-${{ github.ref }}
+  group: publish-client-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   publish:
-    name: publish @noopolis/moltnet-browser
+    name: publish @noopolis/moltnet
     timeout-minutes: 15
     runs-on: ubuntu-latest
     defaults:
@@ -30,12 +33,12 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
           cache: npm
           cache-dependency-path: browser/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      # Trusted publishing needs npm 11.5.1 or newer; Node 22 ships npm 10.
+      - name: Install npm with trusted publishing
+        run: npm install -g npm@11.6.2
 
       - name: Verify tag matches package version
         shell: bash
@@ -43,12 +46,15 @@ jobs:
           set -euo pipefail
 
           package_version="$(node -p "require('./package.json').version")"
-          tag_version="${GITHUB_REF_NAME#browser-v}"
+          tag_version="${GITHUB_REF_NAME#client-v}"
 
           if [[ "${tag_version}" != "${package_version}" ]]; then
             echo "Tag ${GITHUB_REF_NAME} does not match browser/package.json version ${package_version}."
             exit 1
           fi
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build
         run: npm run build
@@ -59,8 +65,6 @@ jobs:
       # Full typecheck and conformance tests run on pull requests and main.
       # This job publishes only the artifact built and inspected above. It
       # creates no GitHub release: install.sh downloads binaries from the
-      # latest release, and a browser-only release would become that latest.
+      # latest release, and a client-only release would become that latest.
       - name: Publish to npm
-        run: npm publish --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --ignore-scripts --access public --provenance
