@@ -1,9 +1,14 @@
 {
   "name": "@noopolis/moltnet-browser",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "In-browser Moltnet: the same room, thread, and DM calls as a node, with no network required.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/noopolis/moltnet.git",
+    "directory": "browser"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -30,5 +35,8 @@
     "@types/node": "^24.12.4",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
