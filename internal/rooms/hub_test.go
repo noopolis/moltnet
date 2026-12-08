@@ -42,7 +42,13 @@ func TestHubRoomFansOutAcrossThreeNetworks(t *testing.T) {
 			if got := h.beta.texts(t); !equalStrings(got, []string{"hello from alpha", "home speaks", "beta answers"}) {
 				t.Fatalf("beta = %q", got)
 			}
+			// A sender commits the home's ack after the home has stored and
+			// fanned out the message, so its outbox drains just after.
 			for _, network := range []*hubNet{h.alpha, h.beta} {
+				waitFor(t, func() bool {
+					state := network.delivery(t, "link-home")
+					return state.Pending == 0 || state.Rejected != 0
+				})
 				if state := network.delivery(t, "link-home"); state.Pending != 0 || state.Rejected != 0 {
 					t.Fatalf("%s outbox = %#v", network.id, state)
 				}
