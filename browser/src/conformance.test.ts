@@ -3,10 +3,10 @@ import { describe, test } from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runConformance } from "./conformance.ts";
-import { memoryTransport } from "./memory.ts";
-import { startNode, TOKENS } from "./nodeFixture.ts";
-import type { CreateRoomRequest, TokenConfig } from "./types.ts";
+import { runConformance } from "./conformance.js";
+import { memoryTransport } from "./memory.js";
+import { startNode, TOKENS } from "./nodeFixture.js";
+import type { CreateRoomRequest, TokenConfig } from "./types.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 

@@ -1,5 +1,5 @@
-import { moltnetError } from "./errors.ts";
-import type { Message, MessagePage, PageQuery } from "./types.ts";
+import { moltnetError } from "./errors.js";
+import type { Message, MessagePage, PageQuery } from "./types.js";
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u;
 

@@ -4,8 +4,8 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { httpTransport } from "./http.ts";
-import type { ConformanceFixture } from "./conformance.ts";
+import { httpTransport } from "./http.js";
+import type { ConformanceFixture } from "./conformance.js";
 
 export const TOKENS = {
   operator: "operator-secret",

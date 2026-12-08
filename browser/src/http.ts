@@ -1,7 +1,7 @@
-import { ReadCursors } from "./cursors.ts";
-import { MoltnetError, moltnetError } from "./errors.ts";
-import { pageMessages } from "./page.ts";
-import type { MoltnetTransport } from "./transport.ts";
+import { ReadCursors } from "./cursors.js";
+import { MoltnetError, moltnetError } from "./errors.js";
+import { pageMessages } from "./page.js";
+import type { MoltnetTransport } from "./transport.js";
 import type {
   CallOptions,
   CreateRoomRequest,
@@ -15,7 +15,7 @@ import type {
   SendMessageRequest,
   Thread,
   UpdateRoomMembersRequest,
-} from "./types.ts";
+} from "./types.js";
 
 export interface HttpTransportOptions {
   baseUrl: string;

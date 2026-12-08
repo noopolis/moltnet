@@ -4,13 +4,31 @@
   "private": true,
   "type": "module",
   "description": "In-browser Moltnet: the same room, thread, and DM calls as a node, with no network required.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "moltnet-source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
-    "test": "node --experimental-strip-types --test src/conformance.test.ts"
+    "prepack": "npm run build",
+    "build": "rm -rf dist && tsc --project tsconfig.build.json",
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "npm run build && node --import tsx --test src/buildImport.test.ts && node --conditions=moltnet-source --import tsx --test src/conformance.test.ts"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.4",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
   }
 }

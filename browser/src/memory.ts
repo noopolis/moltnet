@@ -1,8 +1,8 @@
-import { ReadCursors } from "./cursors.ts";
-import { moltnetError } from "./errors.ts";
-import { eventIdForMessage, newMessageId } from "./ids.ts";
-import { pageMessages } from "./page.ts";
-import type { MoltnetTransport } from "./transport.ts";
+import { ReadCursors } from "./cursors.js";
+import { moltnetError } from "./errors.js";
+import { eventIdForMessage, newMessageId } from "./ids.js";
+import { pageMessages } from "./page.js";
+import type { MoltnetTransport } from "./transport.js";
 import type {
   Actor,
   CallOptions,
@@ -16,7 +16,7 @@ import type {
   Target,
   Thread,
   TokenConfig,
-} from "./types.ts";
+} from "./types.js";
 
 interface Claims {
   scopes: Set<string>;
