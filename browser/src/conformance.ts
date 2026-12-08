@@ -193,6 +193,44 @@ export async function runConformance(t: TestContext, open: () => Promise<Conform
     assert.equal(ops.accepted, true);
   });
 
+  await t.test("network reports the id both sides share", async () => {
+    const network = await transport.network(ada);
+    assert.equal(network.id, "sim");
+    assert.equal(network.capabilities?.direct_messages, true);
+  });
+
+  await t.test("createRoom rejects a duplicate id", async () => {
+    const created = await transport.createRoom({ id: "extra", name: "Extra", visibility: "public", members: ["ada"] }, operator);
+    assert.equal(created.id, "extra");
+    assert.equal(created.visibility, "public");
+    await rejects(409, () => transport.createRoom({ id: "extra", name: "Extra" }, operator));
+    assert.equal((await transport.listRooms(ada)).some((room) => room.id === "extra"), true);
+  });
+
+  await t.test("removing a member takes away write", async () => {
+    await transport.updateRoomMembers("floor", { remove: ["bob"] }, operator);
+    await rejects(403, () => transport.send({
+      id: "msg_bob_out",
+      target: { kind: "room", room_id: "floor" },
+      from: { type: "agent", id: "bob" },
+      parts: [{ kind: "text", text: "out" }],
+    }, bob));
+  });
+
+  await t.test("an empty thread list and a second thread message", async () => {
+    assert.deepEqual(await transport.listThreads("vault", ada), []);
+    await transport.send({
+      id: "msg_reply_2",
+      target: { kind: "thread", room_id: "floor", thread_id: "thr_1" },
+      from: { type: "agent", id: "ada" },
+      parts: [{ kind: "text", text: "again" }],
+    }, ada);
+    const threads = await transport.listThreads("floor", ada);
+    assert.equal(threads.find((thread) => thread.id === "thr_1")?.message_count, 2);
+    const page = await transport.threadMessages("thr_1", { limit: 10 }, ada);
+    assert.deepEqual(page.messages.map((message) => message.id), ["msg_reply", "msg_reply_2"]);
+  });
+
   await t.test("read cursors remember the last message id", async () => {
     await transport.roomMessages("floor", { limit: 50 }, ada);
     await transport.advanceReadCursor("ada", "room:floor", "msg_c");

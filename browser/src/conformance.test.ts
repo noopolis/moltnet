@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { describe, test } from "node:test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,6 +37,7 @@ describe("memory transport", () => {
 
 describe("node transport", () => {
   test("conformance", { timeout: 180_000 }, async (t) => {
+    execFileSync("go", ["version"], { stdio: "inherit" });
     await runConformance(t, () => startNode(repoRoot));
   });
 });

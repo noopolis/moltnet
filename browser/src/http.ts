@@ -76,7 +76,7 @@ export function httpTransport(options: HttpTransportOptions): MoltnetTransport {
     updateRoomMembers: (roomId, body: UpdateRoomMembersRequest, callOptions) =>
       call<Room>("PATCH", `/v1/rooms/${encodeURIComponent(roomId)}/members`, callOptions?.token, body),
     async listRooms(callOptions) {
-      const page = await call<{ rooms?: Room[] }>("GET", "/v1/rooms", callOptions?.token);
+      const page = await call<{ rooms?: Room[] }>("GET", "/v1/rooms?limit=500", callOptions?.token);
       return page.rooms ?? [];
     },
     send: (body: SendMessageRequest, callOptions) => call<MessageAccepted>("POST", "/v1/messages", callOptions?.token, body, 202),
@@ -88,7 +88,7 @@ export function httpTransport(options: HttpTransportOptions): MoltnetTransport {
     },
     dmMessages: (dmId, page, callOptions) => messages(`/v1/dms/${encodeURIComponent(dmId)}/messages`, `dm:${dmId}`, page, callOptions),
     async listDms(callOptions) {
-      const page = await call<{ dms?: DirectConversation[] }>("GET", "/v1/dms", callOptions?.token);
+      const page = await call<{ dms?: DirectConversation[] }>("GET", "/v1/dms?limit=500", callOptions?.token);
       return page.dms ?? [];
     },
     async readCursor(actorId, target) {
