@@ -72,6 +72,9 @@ func (n *hubNet) start(t *testing.T) {
 		RequirePairNetworkBinding: n.strict,
 		DeliveryRetryMin:          10 * time.Millisecond, DeliveryRetryMax: 30 * time.Millisecond,
 		DeliveryPollInterval: 5 * time.Millisecond, DeliveryTimeout: time.Second,
+		// Catch-up runs at start, on wakes, or when a test drives it; never
+		// on the slow timer, which would fire mid-test in a long -race run.
+		HubSyncInterval: time.Hour,
 	})
 	service := n.service
 	t.Cleanup(func() { _ = service.Close() })
