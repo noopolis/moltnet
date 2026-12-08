@@ -1,10 +1,10 @@
-export { ReadCursors } from "./cursors.ts";
-export { MoltnetError } from "./errors.ts";
-export { httpTransport, readSince } from "./http.ts";
-export { eventIdForMessage } from "./ids.ts";
-export { memoryTransport } from "./memory.ts";
-export { pageMessages } from "./page.ts";
-export type { MoltnetTransport } from "./transport.ts";
+export { ReadCursors } from "./cursors.js";
+export { MoltnetError } from "./errors.js";
+export { httpTransport, readSince } from "./http.js";
+export { eventIdForMessage } from "./ids.js";
+export { memoryTransport } from "./memory.js";
+export { pageMessages } from "./page.js";
+export type { MoltnetTransport } from "./transport.js";
 export type {
   Actor,
   CallOptions,
@@ -22,4 +22,4 @@ export type {
   Thread,
   TokenConfig,
   UpdateRoomMembersRequest,
-} from "./types.ts";
+} from "./types.js";

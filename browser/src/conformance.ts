@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 
-import { MoltnetError } from "./errors.ts";
-import { eventIdForMessage } from "./ids.ts";
-import type { MoltnetTransport } from "./transport.ts";
-import type { Message } from "./types.ts";
+import { MoltnetError } from "./errors.js";
+import { eventIdForMessage } from "./ids.js";
+import type { MoltnetTransport } from "./transport.js";
+import type { Message } from "./types.js";
 
 export interface ConformanceTokens {
   operator: string;

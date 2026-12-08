@@ -1,4 +1,4 @@
-import type { ReadCursors } from "./cursors.ts";
+import type { ReadCursors } from "./cursors.js";
 import type {
   CallOptions,
   CreateRoomRequest,
@@ -11,7 +11,7 @@ import type {
   SendMessageRequest,
   Thread,
   UpdateRoomMembersRequest,
-} from "./types.ts";
+} from "./types.js";
 
 /**
  * One set of calls. `memoryTransport` keeps them in the tab.

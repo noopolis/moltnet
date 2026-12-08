@@ -1,0 +1,66 @@
+name: publish browser
+
+# Publishes @noopolis/moltnet-browser to npm. Its own tag prefix keeps it apart
+# from release.yml, which owns the `v*` binary releases.
+on:
+  push:
+    tags:
+      - "browser-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-browser-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish @noopolis/moltnet-browser
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: browser
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify tag matches package version
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          package_version="$(node -p "require('./package.json').version")"
+          tag_version="${GITHUB_REF_NAME#browser-v}"
+
+          if [[ "${tag_version}" != "${package_version}" ]]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match browser/package.json version ${package_version}."
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify package contents
+        run: npm pack --dry-run
+
+      # Full typecheck and conformance tests run on pull requests and main.
+      # This job publishes only the artifact built and inspected above. It
+      # creates no GitHub release: install.sh downloads binaries from the
+      # latest release, and a browser-only release would become that latest.
+      - name: Publish to npm
+        run: npm publish --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

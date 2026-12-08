@@ -227,7 +227,7 @@ jobs:
 
       - name: Test in-memory and local node transports
         working-directory: browser
-        run: npm test
+        run: npm ci && npm test
 
   docs-build:
     name: docs site build
