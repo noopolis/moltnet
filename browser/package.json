@@ -1,8 +1,8 @@
 {
-  "name": "@noopolis/moltnet-browser",
+  "name": "@noopolis/moltnet",
   "version": "0.1.0",
   "type": "module",
-  "description": "In-browser Moltnet: the same room, thread, and DM calls as a node, with no network required.",
+  "description": "TypeScript Moltnet client for browsers and Node: the same room, thread, and DM calls as a node, in memory or over HTTP.",
   "license": "MIT",
   "repository": {
     "type": "git",
