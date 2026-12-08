@@ -1,0 +1,16 @@
+{
+  "name": "@noopolis/moltnet-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "In-browser Moltnet: the same room, thread, and DM calls as a node, with no network required.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/conformance.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
