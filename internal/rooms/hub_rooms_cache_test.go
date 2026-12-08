@@ -2,6 +2,7 @@ package rooms_test
 
 import (
 	"context"
+	"errors"
 	"sync/atomic"
 	"testing"
 
@@ -48,5 +49,44 @@ func TestHubRoomListIsCachedAcrossMessages(t *testing.T) {
 	views, err := n.service.HubRoomsContext(context.Background())
 	if err != nil || len(views) != 1 {
 		t.Fatalf("hub rooms after create = %#v, %v", views, err)
+	}
+}
+
+// gatedHubRoomsStore holds every hub room listing until gate closes.
+type gatedHubRoomsStore struct {
+	*store.MemoryStore
+	lists atomic.Int64
+	gate  chan struct{}
+}
+
+func (s *gatedHubRoomsStore) HubRoomsContext(ctx context.Context) ([]store.HubRoom, error) {
+	s.lists.Add(1)
+	select {
+	case <-s.gate:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	return s.MemoryStore.HubRoomsContext(ctx)
+}
+
+// A miss while the list is loading waits for that load instead of reading
+// the store again: the start-up sync loop and the first messages share one.
+func TestHubRoomListMissesShareOneLoad(t *testing.T) {
+	gated := &gatedHubRoomsStore{MemoryStore: store.NewMemoryStore(), gate: make(chan struct{})}
+	n := newHubNet(t, "solo", gated)
+	n.start(t)
+	waitFor(t, func() bool { return gated.lists.Load() >= 1 }) // the start-up sync loop is loading
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := n.service.HubRoomsContext(cancelled); !errors.Is(err, context.Canceled) {
+		t.Fatalf("waiting on the in-flight load = %v", err)
+	}
+	if lists := gated.lists.Load(); lists != 1 {
+		t.Fatalf("a miss during a load read the store again: %d reads", lists)
+	}
+	close(gated.gate)
+	views, err := n.service.HubRoomsContext(context.Background())
+	if err != nil || len(views) != 0 || gated.lists.Load() != 1 {
+		t.Fatalf("after the load = %#v, %v, %d reads", views, err, gated.lists.Load())
 	}
 }
